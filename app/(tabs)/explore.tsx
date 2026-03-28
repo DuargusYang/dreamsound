@@ -1,112 +1,267 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Slider from '@react-native-community/slider';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { useDreamSound } from '@/context/dreamsound-context';
+import { useLanguage } from '@/context/i18n-context';
+import { DREAM_SOUNDS } from '@/data/sounds';
 
-export default function TabTwoScreen() {
+export default function MixerScreen() {
+  const { soundStates, toggleSound, setVolume, saveCurrentMix, stopAll } = useDreamSound();
+  const { language, setLanguage, t } = useLanguage();
+  const anyPlaying = Object.values(soundStates).some((s) => s.isPlaying);
+  const [mixName, setMixName] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <ImageBackground
+      source={require('../../assets/backgroud.jpg')}
+      style={styles.background}
+      imageStyle={styles.backgroundImage}
+      resizeMode="cover">
+      <View style={styles.overlay} />
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.titleRow}>
+          <View style={styles.headerWrapper}>
+            <Text style={styles.title}>{t('soundMixer')}</Text>
+            <Text style={styles.subtitle}>{t('mixerSubtitle')}</Text>
+            <Pressable
+              style={styles.globeBtn}
+              onPress={() => setLanguage(language === 'en' ? 'zh' : 'en')}>
+              <Text style={styles.globeBtnText}>🌐</Text>
+            </Pressable>
+          </View>
+          {anyPlaying && (
+            <Pressable style={styles.stopAllBtn} onPress={stopAll}>
+              <Text style={styles.stopAllText}>{t('stopAll')}</Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          {DREAM_SOUNDS.map((sound, index) => {
+            const state = soundStates[sound.id];
+            const isPlaying = state?.isPlaying;
+
+            return (
+              <Animated.View key={sound.id} entering={FadeInDown.delay(30 * index).duration(320)}>
+                <View style={styles.rowCard}>
+                  <LinearGradient
+                    colors={isPlaying ? ['#6f86ff', '#9f9cff'] : ['rgba(24,39,85,0.65)', 'rgba(16,26,58,0.65)']}
+                    style={styles.rowTop}>
+                    <View style={styles.leftMeta}>
+                      <Text style={styles.rowIcon}>{sound.icon}</Text>
+                      <Text style={styles.soundName}>{t(`sound.${sound.id}`)}</Text>
+                    </View>
+                    <Pressable
+                      style={[styles.rowBtn, isPlaying && styles.rowBtnActive]}
+                      onPress={() => toggleSound(sound.id)}>
+                      <Text style={[styles.rowBtnText, isPlaying && styles.rowBtnTextActive]}>
+                        {isPlaying ? t('stop') : t('play')}
+                      </Text>
+                    </Pressable>
+                  </LinearGradient>
+                  <Slider
+                    minimumValue={0}
+                    maximumValue={1}
+                    value={state?.volume ?? 0.8}
+                    minimumTrackTintColor="#b5c6ff"
+                    maximumTrackTintColor="#465a99"
+                    thumbTintColor="#e4ebff"
+                    onSlidingComplete={(value) => setVolume(sound.id, value)}
+                  />
+                  <Text style={styles.valueText}>
+                    {t('volume')} {Math.round((state?.volume ?? 0.8) * 100)}%
+                  </Text>
+                </View>
+              </Animated.View>
+            );
+          })}
+        </View>
+
+        <BlurView intensity={32} tint="dark" style={styles.saveCard}>
+          <Text style={styles.saveTitle}>{t('saveCurrentMix')}</Text>
+          <View style={styles.saveRow}>
+            <TextInput
+              placeholder={t('mixNamePlaceholder')}
+              placeholderTextColor="#8b98c9"
+              value={mixName}
+              onChangeText={setMixName}
+              style={styles.input}
+            />
+            <Pressable
+              onPress={async () => {
+                const saved = await saveCurrentMix(mixName);
+                setSaveMessage(saved ? t('mixSaved') : t('mixSaveError'));
+                if (saved) setMixName('');
+              }}>
+              <LinearGradient colors={['#84a1ff', '#a88bff']} style={styles.saveBtn}>
+                <Text style={styles.saveBtnText}>{t('save')}</Text>
+              </LinearGradient>
+            </Pressable>
+          </View>
+          {!!saveMessage && <Text style={styles.message}>{saveMessage}</Text>}
+        </BlurView>
+      </ScrollView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  background: {
+    flex: 1,
   },
-  titleContainer: {
+  backgroundImage: {
+    resizeMode: 'cover',
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 20, 0.35)',
+  },
+  container: {
+    padding: 20,
+    paddingBottom: 130,
+  },
+  titleRow: {
+    marginBottom: 14,
+  },
+  headerWrapper: {
+    position: 'relative',
+  },
+  stopAllBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 150, 170, 0.5)',
+    backgroundColor: 'rgba(80, 20, 40, 0.4)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  stopAllText: {
+    color: '#ffb3c4',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  title: {
+    fontSize: 30,
+    fontWeight: '800',
+    color: '#f2f6ff',
+    letterSpacing: 0.4,
+  },
+  subtitle: {
+    marginTop: 6,
+    color: '#b8c4ef',
+    fontSize: 15,
+  },
+  globeBtn: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    padding: 12,
+  },
+  globeBtnText: {
+    fontSize: 22,
+  },
+  section: {
+    gap: 12,
+  },
+  rowCard: {
+    borderRadius: 24,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  rowTop: {
+    borderRadius: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    marginBottom: 6,
+  },
+  leftMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  rowIcon: { fontSize: 18 },
+  soundName: {
+    color: '#f5f7ff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  rowBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(202, 214, 255, 0.55)',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(18, 30, 68, 0.62)',
+  },
+  rowBtnActive: {
+    backgroundColor: '#ffffff',
+    borderColor: '#ffffff',
+  },
+  rowBtnText: {
+    color: '#e4ebff',
+    fontWeight: '700',
+  },
+  rowBtnTextActive: {
+    color: '#3a4a83',
+  },
+  valueText: {
+    color: '#bbcaf8',
+    marginTop: 4,
+    marginLeft: 4,
+    fontWeight: '600',
+  },
+  saveCard: {
+    marginTop: 18,
+    borderRadius: 24,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(140, 164, 240, 0.28)',
+    gap: 10,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  saveTitle: {
+    color: '#edf2ff',
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  saveRow: {
     flexDirection: 'row',
     gap: 8,
+    alignItems: 'center',
+  },
+  input: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(138, 159, 226, 0.4)',
+    color: '#edf2ff',
+    backgroundColor: 'rgba(17, 28, 58, 0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  saveBtn: {
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    minWidth: 74,
+    alignItems: 'center',
+  },
+  saveBtnText: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
+  message: {
+    color: '#b5c3ec',
   },
 });

@@ -1,0 +1,24 @@
+{
+  "name": "DreamSound",
+  "short_name": "DreamSound",
+  "description": "A luxurious soundscape for deep sleep and calm nights",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#000014",
+  "background_color": "#000014",
+  "icons": [
+    {
+      "src": "/assets/images/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
